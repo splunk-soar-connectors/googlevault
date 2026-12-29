@@ -30,7 +30,6 @@ from phantom.base_connector import BaseConnector
 
 from googlevault_consts import *
 
-
 init_path = "{}/dependencies/google/__init__.py".format(  # noqa
     os.path.dirname(os.path.abspath(__file__))
 )
