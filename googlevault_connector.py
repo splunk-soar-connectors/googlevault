@@ -58,15 +58,21 @@ class GoogleVaultConnector(BaseConnector):
         credentials = None
 
         try:
-            credentials = service_account.Credentials.from_service_account_info(self._key_dict, scopes=scopes)
+            credentials = service_account.Credentials.from_service_account_info(
+                self._key_dict, scopes=scopes
+            )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to create load the key json", e), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to create load the key json", e
+            ), None
 
         if self._login_email:
             try:
                 credentials = credentials.with_subject(self._login_email)
             except Exception as e:
-                return action_result.set_status(phantom.APP_ERROR, "Failed to create delegated credentials", e), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Failed to create delegated credentials", e
+                ), None
 
         try:
             if self.get_action_identifier() in ["list_organizations", "list_groups"]:
@@ -101,7 +107,16 @@ class GoogleVaultConnector(BaseConnector):
         return parameter
 
     def make_request(
-        self, action_result, message, method=None, client=None, limit=None, view=None, matter_id=None, hold_flag=False, domain=None
+        self,
+        action_result,
+        message,
+        method=None,
+        client=None,
+        limit=None,
+        view=None,
+        matter_id=None,
+        hold_flag=False,
+        domain=None,
     ):
         """
         This method will make request to the server and return the results.
@@ -173,12 +188,16 @@ class GoogleVaultConnector(BaseConnector):
 
         view = param.get("state")
 
-        limit = self._validate_integer(action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False)
+        limit = self._validate_integer(
+            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+        )
 
         if limit is None:
             return action_result.get_status()
 
-        ret_val, matters = self.make_request(action_result, ERROR_WHILE_LISTING_MATTERS, client=client, limit=limit, view=view)
+        ret_val, matters = self.make_request(
+            action_result, ERROR_WHILE_LISTING_MATTERS, client=client, limit=limit, view=view
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -193,7 +212,10 @@ class GoogleVaultConnector(BaseConnector):
         action_result.update_summary({"total_matters_returned": num_matters})
 
         return action_result.set_status(
-            phantom.APP_SUCCESS, "Successfully retrieved {} matter{}".format(num_matters, "" if num_matters == 1 else "s")
+            phantom.APP_SUCCESS,
+            "Successfully retrieved {} matter{}".format(
+                num_matters, "" if num_matters == 1 else "s"
+            ),
         )
 
     def _handle_list_organizations(self, param):
@@ -207,14 +229,18 @@ class GoogleVaultConnector(BaseConnector):
             self.debug_print(FAILED_CREATE_GVAULT)
             return ret_val
 
-        limit = self._validate_integer(action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False)
+        limit = self._validate_integer(
+            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+        )
 
         if limit is None:
             return action_result.get_status()
         try:
             org_units = self._paginator(client, limit=limit)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, "Error while listing organization units", e)
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error while listing organization units", e
+            )
 
         if not org_units:
             return action_result.set_status(phantom.APP_ERROR, NO_DATA_FOUND)
@@ -226,7 +252,10 @@ class GoogleVaultConnector(BaseConnector):
         action_result.update_summary({"total_organization_units_returned": num_org_units})
 
         return action_result.set_status(
-            phantom.APP_SUCCESS, "Successfully retrieved {} organization unit{}".format(num_org_units, "" if num_org_units == 1 else "s")
+            phantom.APP_SUCCESS,
+            "Successfully retrieved {} organization unit{}".format(
+                num_org_units, "" if num_org_units == 1 else "s"
+            ),
         )
 
     def _handle_list_groups(self, param):
@@ -241,14 +270,18 @@ class GoogleVaultConnector(BaseConnector):
             return ret_val
 
         domain = param["domain"]
-        limit = self._validate_integer(action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False)
+        limit = self._validate_integer(
+            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+        )
 
         if limit is None:
             return action_result.get_status()
         try:
             groups = self._paginator(client, limit=limit, domain=domain)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Error while listing groups for the given domain '{domain}'", e)
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error while listing groups for the given domain '{domain}'", e
+            )
 
         if not groups:
             return action_result.set_status(phantom.APP_ERROR, NO_DATA_FOUND)
@@ -261,7 +294,9 @@ class GoogleVaultConnector(BaseConnector):
 
         return action_result.set_status(
             phantom.APP_SUCCESS,
-            "Successfully retrieved {} group{} for the domain '{}'".format(num_groups, "" if num_groups == 1 else "s", domain),
+            "Successfully retrieved {} group{} for the domain '{}'".format(
+                num_groups, "" if num_groups == 1 else "s", domain
+            ),
         )
 
     def _handle_create_matter(self, param):
@@ -302,7 +337,9 @@ class GoogleVaultConnector(BaseConnector):
             self.debug_print(FAILED_CREATE_GVAULT)
             return ret_val
 
-        ret_val, matter = self._get_single_matter(action_result, client, matter_id=matter_id, view=param.get("view", "BASIC"))
+        ret_val, matter = self._get_single_matter(
+            action_result, client, matter_id=matter_id, view=param.get("view", "BASIC")
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -334,13 +371,17 @@ class GoogleVaultConnector(BaseConnector):
         delete_flag = param.get("delete_all_holds", True)
         matter_id = param["matter_id"]
 
-        ret_val, flag, state = self._check_matter_state(action_result, client, matter_id=matter_id, state_for_check="OPEN")
+        ret_val, flag, state = self._check_matter_state(
+            action_result, client, matter_id=matter_id, state_for_check="OPEN"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         if not flag:
-            return action_result.set_status(phantom.APP_ERROR, f"Matter already exists in {state} state")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Matter already exists in {state} state"
+            )
 
         if not delete_flag:
             method = client.matters().close(matterId=matter_id)  # pylint: disable=no-member
@@ -393,7 +434,9 @@ class GoogleVaultConnector(BaseConnector):
         for hold in holds:
             hold_id = hold.get("holdId")
             if hold_id:
-                ret_val, result = self._delete_single_hold(action_result, client, matter_id, hold_id)
+                ret_val, result = self._delete_single_hold(
+                    action_result, client, matter_id, hold_id
+                )
                 if phantom.is_fail(ret_val):
                     return action_result.get_status()
 
@@ -428,17 +471,23 @@ class GoogleVaultConnector(BaseConnector):
         delete_flag = param.get("delete_all_holds", True)
         matter_id = param["matter_id"]
 
-        ret_val, flag, state = self._check_matter_state(action_result, client, matter_id=matter_id, state_for_check="DELETED")
+        ret_val, flag, state = self._check_matter_state(
+            action_result, client, matter_id=matter_id, state_for_check="DELETED"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         if flag:
-            return action_result.set_status(phantom.APP_ERROR, f"Matter already exists in {state} state")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Matter already exists in {state} state"
+            )
 
         if state == "OPEN":
             if delete_flag:
-                ret_val, matter = self._close_single_matter(action_result, client, matter_id=matter_id)
+                ret_val, matter = self._close_single_matter(
+                    action_result, client, matter_id=matter_id
+                )
 
                 if phantom.is_fail(ret_val):
                     return action_result.get_status()
@@ -516,7 +565,9 @@ class GoogleVaultConnector(BaseConnector):
             accounts = [{"accountId": ac_id} for ac_id in ids]
             update_hold("accounts", accounts)
 
-    def _validate_search_corpus_hold(self, action_result, search_method, corpus, emails_to_search, org_unit_id, group_account_ids):
+    def _validate_search_corpus_hold(
+        self, action_result, search_method, corpus, emails_to_search, org_unit_id, group_account_ids
+    ):
         if corpus == "GROUPS" and search_method not in ["GROUP_ACCOUNT", "ALL_GROUPS"]:
             return action_result.set_status(phantom.APP_ERROR, GSVAULT_CORPUS_GROUPS_ERROR)
 
@@ -560,7 +611,9 @@ class GoogleVaultConnector(BaseConnector):
         include_shared_drive_files = param.get("include_shared_drive_files", DEFAULT_BOOL_STATE)
         matter_id = param["matter_id"]
 
-        is_valid = self._validate_search_corpus_hold(action_result, search_method, corpus, emails_to_search, org_unit_id, group_account_ids)
+        is_valid = self._validate_search_corpus_hold(
+            action_result, search_method, corpus, emails_to_search, org_unit_id, group_account_ids
+        )
         if phantom.is_fail(is_valid):
             return action_result.get_status()
 
@@ -596,7 +649,9 @@ class GoogleVaultConnector(BaseConnector):
 
         elif corpus == "MAIL" or corpus == "GROUPS":
             query = dict()
-            ret_val = self._validate_time_range(action_result, start_time=start_time, end_time=end_time)
+            ret_val = self._validate_time_range(
+                action_result, start_time=start_time, end_time=end_time
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -625,7 +680,9 @@ class GoogleVaultConnector(BaseConnector):
 
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully created hold")
 
-    def _validate_time_range(self, action_result, start_time=None, end_time=None, version_date=None):
+    def _validate_time_range(
+        self, action_result, start_time=None, end_time=None, version_date=None
+    ):
         # validation for start time and end time
         start = end = None
         try:
@@ -695,7 +752,12 @@ class GoogleVaultConnector(BaseConnector):
 
         held_account = {"accountId": account_id}
 
-        method = client.matters().holds().accounts().create(matterId=matter_id, holdId=hold_id, body=held_account)  # pylint: disable=no-member
+        method = (
+            client.matters()
+            .holds()
+            .accounts()
+            .create(matterId=matter_id, holdId=hold_id, body=held_account)
+        )  # pylint: disable=no-member
         ret_val, result = self.make_request(action_result, ERROR_WHILE_ADDING_HELD_ACCOUNT, method)
 
         if phantom.is_fail(ret_val):
@@ -721,8 +783,15 @@ class GoogleVaultConnector(BaseConnector):
             self.debug_print(FAILED_CREATE_GVAULT)
             return ret_val
 
-        method = client.matters().holds().accounts().delete(matterId=matter_id, holdId=hold_id, accountId=account_id)  # pylint: disable=no-member
-        ret_val, result = self.make_request(action_result, ERROR_WHILE_REMOVING_HELD_ACCOUNT, method)
+        method = (
+            client.matters()
+            .holds()
+            .accounts()
+            .delete(matterId=matter_id, holdId=hold_id, accountId=account_id)
+        )  # pylint: disable=no-member
+        ret_val, result = self.make_request(
+            action_result, ERROR_WHILE_REMOVING_HELD_ACCOUNT, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -746,12 +815,20 @@ class GoogleVaultConnector(BaseConnector):
 
         matter_id = param["matter_id"]
 
-        limit = self._validate_integer(action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False)
+        limit = self._validate_integer(
+            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+        )
 
         if limit is None:
             return action_result.get_status()
 
-        ret_val, holds = self.make_request(action_result, ERROR_WHILE_LISTING_HOLDS, client=client, limit=limit, matter_id=matter_id)
+        ret_val, holds = self.make_request(
+            action_result,
+            ERROR_WHILE_LISTING_HOLDS,
+            client=client,
+            limit=limit,
+            matter_id=matter_id,
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -765,7 +842,10 @@ class GoogleVaultConnector(BaseConnector):
         num_holds = len(holds)
         action_result.update_summary({"total_holds_returned": num_holds})
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved {} hold{}".format(num_holds, "" if num_holds == 1 else "s"))
+        return action_result.set_status(
+            phantom.APP_SUCCESS,
+            "Successfully retrieved {} hold{}".format(num_holds, "" if num_holds == 1 else "s"),
+        )
 
     def _handle_list_exports(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -780,12 +860,20 @@ class GoogleVaultConnector(BaseConnector):
 
         matter_id = param["matter_id"]
 
-        limit = self._validate_integer(action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False)
+        limit = self._validate_integer(
+            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+        )
 
         if limit is None:
             return action_result.get_status()
 
-        ret_val, exports = self.make_request(action_result, ERROR_WHILE_LISTING_EXPORTS, client=client, limit=limit, matter_id=matter_id)
+        ret_val, exports = self.make_request(
+            action_result,
+            ERROR_WHILE_LISTING_EXPORTS,
+            client=client,
+            limit=limit,
+            matter_id=matter_id,
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -800,10 +888,15 @@ class GoogleVaultConnector(BaseConnector):
         action_result.update_summary({"total_exports_returned": num_exports})
 
         return action_result.set_status(
-            phantom.APP_SUCCESS, "Successfully retrieved {} export{}".format(num_exports, "" if num_exports == 1 else "s")
+            phantom.APP_SUCCESS,
+            "Successfully retrieved {} export{}".format(
+                num_exports, "" if num_exports == 1 else "s"
+            ),
         )
 
-    def _paginator(self, client, limit=None, view=None, matter_id=None, hold_flag=False, domain=None):
+    def _paginator(
+        self, client, limit=None, view=None, matter_id=None, hold_flag=False, domain=None
+    ):
         """
         This action is used to create an iterator that will paginate through responses from called methods.
 
@@ -834,7 +927,9 @@ class GoogleVaultConnector(BaseConnector):
 
         while True:
             if page_count >= 100:
-                raise RuntimeError("Pagination stopped after reaching the safety limit of 100 pages")
+                raise RuntimeError(
+                    "Pagination stopped after reaching the safety limit of 100 pages"
+                )
 
             if page_token:
                 kwargs.update({"pageToken": page_token})
@@ -874,13 +969,19 @@ class GoogleVaultConnector(BaseConnector):
                 break
 
             if len(list_items) >= 10000:
-                raise RuntimeError("Pagination stopped after reaching the safety limit of 10000 items")
+                raise RuntimeError(
+                    "Pagination stopped after reaching the safety limit of 10000 items"
+                )
             if next_page_token in seen_page_tokens:
-                raise RuntimeError("Pagination stopped because the API returned a repeated page token")
+                raise RuntimeError(
+                    "Pagination stopped because the API returned a repeated page token"
+                )
             if len(list_items) == item_count_before_request:
                 consecutive_empty_pages += 1
                 if consecutive_empty_pages >= 3:
-                    raise RuntimeError("Pagination stopped after the API returned 3 consecutive empty pages")
+                    raise RuntimeError(
+                        "Pagination stopped after the API returned 3 consecutive empty pages"
+                    )
             else:
                 consecutive_empty_pages = 0
 
@@ -889,10 +990,21 @@ class GoogleVaultConnector(BaseConnector):
 
         return list_items
 
-    def _vaidate_search_corpus(self, action_result, search_method, corpus, org_unit_id, emails_to_search, shared_drive_ids, data_scope):
+    def _vaidate_search_corpus(
+        self,
+        action_result,
+        search_method,
+        corpus,
+        org_unit_id,
+        emails_to_search,
+        shared_drive_ids,
+        data_scope,
+    ):
         if corpus == "MAIL":
             if search_method not in ["ORG_UNIT", "ACCOUNT"]:
-                return action_result.set_status(phantom.APP_ERROR, GSVAULT_CORPUS_MAIL_DRIVE_EXPORT_ERROR)
+                return action_result.set_status(
+                    phantom.APP_ERROR, GSVAULT_CORPUS_MAIL_DRIVE_EXPORT_ERROR
+                )
 
         if search_method == "ORG_UNIT" and not org_unit_id:
             return action_result.set_status(phantom.APP_ERROR, INVALID_ORI_UNI_ID)
@@ -914,7 +1026,19 @@ class GoogleVaultConnector(BaseConnector):
 
         return phantom.APP_SUCCESS
 
-    def _update_query(self, query, search_method, data_scope, timezone, ids, emails, terms, start_time, end_time, org_unit_id):
+    def _update_query(
+        self,
+        query,
+        search_method,
+        data_scope,
+        timezone,
+        ids,
+        emails,
+        terms,
+        start_time,
+        end_time,
+        org_unit_id,
+    ):
         if start_time:
             query.update({"startTime": start_time})
         if end_time:
@@ -970,10 +1094,20 @@ class GoogleVaultConnector(BaseConnector):
         exclude_drafts = param.get("exclude_drafts", DEFAULT_BOOL_STATE)
         include_access_info = param.get("include_access_info", DEFAULT_BOOL_STATE)
         include_shared_drives = param.get("include_shared_drives", DEFAULT_BOOL_STATE)
-        show_confidential_mode_content = param.get("show_confidential_mode_content", DEFAULT_BOOL_STATE)
+        show_confidential_mode_content = param.get(
+            "show_confidential_mode_content", DEFAULT_BOOL_STATE
+        )
         matter_id = param["matter_id"]
 
-        is_valid = self._vaidate_search_corpus(action_result, search_method, corpus, org_unit_id, emails_to_search, shared_drive_ids, data_scope)
+        is_valid = self._vaidate_search_corpus(
+            action_result,
+            search_method,
+            corpus,
+            org_unit_id,
+            emails_to_search,
+            shared_drive_ids,
+            data_scope,
+        )
         if phantom.is_fail(is_valid):
             return action_result.get_status()
 
@@ -1001,7 +1135,18 @@ class GoogleVaultConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self._update_query(query, search_method, data_scope, timezone, ids, emails, terms, start_time, end_time, org_unit_id)
+        self._update_query(
+            query,
+            search_method,
+            data_scope,
+            timezone,
+            ids,
+            emails,
+            terms,
+            start_time,
+            end_time,
+            org_unit_id,
+        )
 
         wanted_export = {"name": name}
 
@@ -1013,7 +1158,9 @@ class GoogleVaultConnector(BaseConnector):
             if export_format:
                 mail_export_options.update({"exportFormat": export_format})
             if show_confidential_mode_content:
-                mail_export_options.update({"showConfidentialModeContent": show_confidential_mode_content})
+                mail_export_options.update(
+                    {"showConfidentialModeContent": show_confidential_mode_content}
+                )
 
             if mail_export_options:
                 export_options.update({"mailOptions": mail_export_options})
@@ -1137,7 +1284,9 @@ class GoogleVaultConnector(BaseConnector):
         login_email = config["login_email"]
 
         if not ph_utils.is_email(login_email):
-            return self.set_status(phantom.APP_ERROR, "Asset config 'login_email' failed validation")
+            return self.set_status(
+                phantom.APP_ERROR, "Asset config 'login_email' failed validation"
+            )
 
         self._login_email = login_email
 
@@ -1191,7 +1340,9 @@ if __name__ == "__main__":
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=True, data=data, headers=headers, timeout=DEFAULT_TIMEOUT)
+            r2 = requests.post(
+                login_url, verify=True, data=data, headers=headers, timeout=DEFAULT_TIMEOUT
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to get session id from the platform. Error: " + str(e))
