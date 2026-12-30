@@ -28,7 +28,7 @@ from googleapiclient import discovery
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from googlevault_consts import *
+import googlevault_consts as consts
 
 init_path = "{}/dependencies/google/__init__.py".format(  # noqa
     os.path.dirname(os.path.abspath(__file__))
@@ -86,21 +86,25 @@ class GoogleVaultConnector(BaseConnector):
     def _validate_integer(self, action_result, parameter, key, allow_zero=False):
         try:
             if not float(parameter).is_integer():
-                action_result.set_status(phantom.APP_ERROR, INVALID_INT.format(param=key))
+                action_result.set_status(phantom.APP_ERROR, consts.INVALID_INT.format(param=key))
                 return None
 
             parameter = int(parameter)
         except Exception as e:
-            self.debug_print(GOOGLE_VAULT_EXCEPTION, e)
-            action_result.set_status(phantom.APP_ERROR, INVALID_INT.format(param=key))
+            self.debug_print(consts.GOOGLE_VAULT_EXCEPTION, e)
+            action_result.set_status(phantom.APP_ERROR, consts.INVALID_INT.format(param=key))
             return None
 
         if parameter < 0:
-            action_result.set_status(phantom.APP_ERROR, ERROR_NEGATIVE_INT_PARAM.format(param=key))
+            action_result.set_status(
+                phantom.APP_ERROR, consts.ERROR_NEGATIVE_INT_PARAM.format(param=key)
+            )
             return None
 
         if not allow_zero and parameter == 0:
-            action_result.set_status(phantom.APP_ERROR, GSVAULT_INVALID_LIMIT.format(param=key))
+            action_result.set_status(
+                phantom.APP_ERROR, consts.GSVAULT_INVALID_LIMIT.format(param=key)
+            )
             return None
 
         return parameter
@@ -126,7 +130,7 @@ class GoogleVaultConnector(BaseConnector):
         error_message = ""
         time_elapsed = 0
         retry_count = 0
-        while time_elapsed < REQUEST_TIMEOUT:
+        while time_elapsed < consts.REQUEST_TIMEOUT:
             try:
                 if not method and client:
                     result = self._paginator(client, limit, view, matter_id, hold_flag, domain)
@@ -153,56 +157,58 @@ class GoogleVaultConnector(BaseConnector):
 
     def _handle_test_connectivity(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE_READONLY]
-        self.save_progress(CREATE_GOOGLE_VAULT_CLIENT)
+        scopes = [consts.GOOGLE_SCOPE_READONLY]
+        self.save_progress(consts.CREATE_GOOGLE_VAULT_CLIENT)
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.save_progress(TEST_CONNECTIVITY_FAILED)
+            self.save_progress(consts.TEST_CONNECTIVITY_FAILED)
             return ret_val
 
-        self.save_progress(MAKING_TEST_CALL_GOOGLE_VAULT)
+        self.save_progress(consts.MAKING_TEST_CALL_GOOGLE_VAULT)
 
         method = client.matters().list(pageSize=10)  # pylint: disable=no-member
-        ret_val, matters = self.make_request(action_result, ERROR_WHILE_LISTING_MATTERS, method)
+        ret_val, matters = self.make_request(
+            action_result, consts.ERROR_WHILE_LISTING_MATTERS, method
+        )
 
         if phantom.is_fail(ret_val):
-            self.save_progress(TEST_CONNECTIVITY_FAILED)
+            self.save_progress(consts.TEST_CONNECTIVITY_FAILED)
             return action_result.get_status()
 
-        self.save_progress(TEST_CONNECTIVITY_PASSED)
+        self.save_progress(consts.TEST_CONNECTIVITY_PASSED)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_list_matters(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE_READONLY]
+        scopes = [consts.GOOGLE_SCOPE_READONLY]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         view = param.get("state")
 
         limit = self._validate_integer(
-            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+            action_result, param.get("limit", consts.DEFAULT_LIMIT), "limit", allow_zero=False
         )
 
         if limit is None:
             return action_result.get_status()
 
         ret_val, matters = self.make_request(
-            action_result, ERROR_WHILE_LISTING_MATTERS, client=client, limit=limit, view=view
+            action_result, consts.ERROR_WHILE_LISTING_MATTERS, client=client, limit=limit, view=view
         )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         if not matters:
-            return action_result.set_status(phantom.APP_ERROR, NO_DATA_FOUND)
+            return action_result.set_status(phantom.APP_ERROR, consts.NO_DATA_FOUND)
 
         for matter in matters:
             action_result.add_data(matter)
@@ -220,16 +226,16 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_list_organizations(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_ORGANIZATIONS_SCOPE_READONLY]
+        scopes = [consts.GOOGLE_ORGANIZATIONS_SCOPE_READONLY]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         limit = self._validate_integer(
-            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+            action_result, param.get("limit", consts.DEFAULT_LIMIT), "limit", allow_zero=False
         )
 
         if limit is None:
@@ -242,7 +248,7 @@ class GoogleVaultConnector(BaseConnector):
             )
 
         if not org_units:
-            return action_result.set_status(phantom.APP_ERROR, NO_DATA_FOUND)
+            return action_result.set_status(phantom.APP_ERROR, consts.NO_DATA_FOUND)
 
         for org_unit in org_units:
             action_result.add_data(org_unit)
@@ -260,17 +266,17 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_list_groups(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE_GROUP_READONLY]
+        scopes = [consts.GOOGLE_SCOPE_GROUP_READONLY]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         domain = param["domain"]
         limit = self._validate_integer(
-            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+            action_result, param.get("limit", consts.DEFAULT_LIMIT), "limit", allow_zero=False
         )
 
         if limit is None:
@@ -283,7 +289,7 @@ class GoogleVaultConnector(BaseConnector):
             )
 
         if not groups:
-            return action_result.set_status(phantom.APP_ERROR, NO_DATA_FOUND)
+            return action_result.set_status(phantom.APP_ERROR, consts.NO_DATA_FOUND)
 
         for group in groups:
             action_result.add_data(group)
@@ -301,12 +307,12 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_create_matter(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
         name = param["name"]
         description = param["description"]
@@ -316,7 +322,9 @@ class GoogleVaultConnector(BaseConnector):
         }
 
         method = client.matters().create(body=matter_content)  # pylint: disable=no-member
-        ret_val, matter = self.make_request(action_result, ERROR_WHILE_CREATING_MATTER, method)
+        ret_val, matter = self.make_request(
+            action_result, consts.ERROR_WHILE_CREATING_MATTER, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -328,12 +336,12 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_get_matter(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE_READONLY]
+        scopes = [consts.GOOGLE_SCOPE_READONLY]
         matter_id = param["matter_id"]
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         ret_val, matter = self._get_single_matter(
@@ -349,7 +357,9 @@ class GoogleVaultConnector(BaseConnector):
 
     def _get_single_matter(self, action_result, client, matter_id, view="BASIC"):
         method = client.matters().get(matterId=matter_id, view=view)
-        ret_val, response = self.make_request(action_result, ERROR_WHILE_FETCHING_MATTER, method)
+        ret_val, response = self.make_request(
+            action_result, consts.ERROR_WHILE_FETCHING_MATTER, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -359,12 +369,12 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_close_matter(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         delete_flag = param.get("delete_all_holds", True)
@@ -384,7 +394,9 @@ class GoogleVaultConnector(BaseConnector):
 
         if not delete_flag:
             method = client.matters().close(matterId=matter_id)  # pylint: disable=no-member
-            ret_val, matter = self.make_request(action_result, ERROR_WHILE_CLOSING_MATTER, method)
+            ret_val, matter = self.make_request(
+                action_result, consts.ERROR_WHILE_CLOSING_MATTER, method
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -406,7 +418,9 @@ class GoogleVaultConnector(BaseConnector):
             return action_result.get_status()
 
         method = client.matters().close(matterId=matter_id)
-        ret_val, response = self.make_request(action_result, ERROR_WHILE_CLOSING_MATTER, method)
+        ret_val, response = self.make_request(
+            action_result, consts.ERROR_WHILE_CLOSING_MATTER, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -459,12 +473,12 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_delete_matter(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         delete_flag = param.get("delete_all_holds", True)
@@ -492,7 +506,9 @@ class GoogleVaultConnector(BaseConnector):
                     return action_result.get_status()
 
         method = client.matters().delete(matterId=matter_id)  # pylint: disable=no-member
-        ret_val, matter = self.make_request(action_result, ERROR_WHILE_DELETING_MATTER, method)
+        ret_val, matter = self.make_request(
+            action_result, consts.ERROR_WHILE_DELETING_MATTER, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -505,16 +521,18 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_restore_matter(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
         matter_id = param["matter_id"]
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         method = client.matters().undelete(matterId=matter_id)  # pylint: disable=no-member
-        ret_val, matter = self.make_request(action_result, ERROR_WHILE_RESTORING_MATTER, method)
+        ret_val, matter = self.make_request(
+            action_result, consts.ERROR_WHILE_RESTORING_MATTER, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -527,16 +545,18 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_reopen_matter(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
         matter_id = param["matter_id"]
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         method = client.matters().reopen(matterId=matter_id)  # pylint: disable=no-member
-        ret_val, matter = self.make_request(action_result, ERROR_WHILE_REOPENING_MATTER, method)
+        ret_val, matter = self.make_request(
+            action_result, consts.ERROR_WHILE_REOPENING_MATTER, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -568,34 +588,36 @@ class GoogleVaultConnector(BaseConnector):
         self, action_result, search_method, corpus, emails_to_search, org_unit_id, group_account_ids
     ):
         if corpus == "GROUPS" and search_method not in ["GROUP_ACCOUNT", "ALL_GROUPS"]:
-            return action_result.set_status(phantom.APP_ERROR, GSVAULT_CORPUS_GROUPS_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.GSVAULT_CORPUS_GROUPS_ERROR)
 
         if corpus in ["MAIL", "DRIVE"] and search_method not in ["ORG_UNIT", "USER_ACCOUNT"]:
-            return action_result.set_status(phantom.APP_ERROR, GSVAULT_CORPUS_MAIL_DRIVE_HOLD_ERROR)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.GSVAULT_CORPUS_MAIL_DRIVE_HOLD_ERROR
+            )
 
         if search_method == "ORG_UNIT" and not org_unit_id:
-            return action_result.set_status(phantom.APP_ERROR, INVALID_ORI_UNI_ID)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_ORI_UNI_ID)
 
         if search_method == "USER_ACCOUNT" and not emails_to_search:
-            return action_result.set_status(phantom.APP_ERROR, INVALID_USER_ACCOUNT)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_USER_ACCOUNT)
 
         if search_method == "ALL_GROUPS" and not org_unit_id:
-            return action_result.set_status(phantom.APP_ERROR, INVALID_ORI_UNI_ID)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_ORI_UNI_ID)
 
         if search_method == "GROUP_ACCOUNT" and not group_account_ids:
-            return action_result.set_status(phantom.APP_ERROR, INVALID_GROUP_ACC)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_GROUP_ACC)
 
         return phantom.APP_SUCCESS
 
     def _handle_create_hold(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         name = param["name"]
@@ -607,7 +629,9 @@ class GoogleVaultConnector(BaseConnector):
         org_unit_id = param.get("org_unit_id")
         emails_to_search = param.get("user_email_ids")
         group_account_ids = param.get("group_account_ids")
-        include_shared_drive_files = param.get("include_shared_drive_files", DEFAULT_BOOL_STATE)
+        include_shared_drive_files = param.get(
+            "include_shared_drive_files", consts.DEFAULT_BOOL_STATE
+        )
         matter_id = param["matter_id"]
 
         is_valid = self._validate_search_corpus_hold(
@@ -623,7 +647,7 @@ class GoogleVaultConnector(BaseConnector):
                 emails = list(filter(None, emails))
 
                 if not emails:
-                    return action_result.set_status(phantom.APP_ERROR, INVALID_USER_ACCOUNT)
+                    return action_result.set_status(phantom.APP_ERROR, consts.INVALID_USER_ACCOUNT)
 
         elif search_method == "GROUP_ACCOUNT":
             if group_account_ids:
@@ -631,7 +655,9 @@ class GoogleVaultConnector(BaseConnector):
                 ids = list(filter(None, ids))
 
                 if not ids:
-                    return action_result.set_status(phantom.APP_ERROR, GSVAULT_CORPUS_GROUPS_ERROR)
+                    return action_result.set_status(
+                        phantom.APP_ERROR, consts.GSVAULT_CORPUS_GROUPS_ERROR
+                    )
 
         wanted_hold = {"name": name, "corpus": corpus}
 
@@ -669,7 +695,7 @@ class GoogleVaultConnector(BaseConnector):
                     wanted_hold.update({"query": {"groupsQuery": query}})
 
         method = client.matters().holds().create(matterId=matter_id, body=wanted_hold)  # pylint: disable=no-member
-        ret_val, hold = self.make_request(action_result, ERROR_WHILE_CREATING_HOLD, method)
+        ret_val, hold = self.make_request(action_result, consts.ERROR_WHILE_CREATING_HOLD, method)
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -692,27 +718,27 @@ class GoogleVaultConnector(BaseConnector):
             if version_date:
                 datetime.datetime.strptime(version_date, "%Y-%m-%dT%H:%M:%SZ")
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, GSVAULT_TIME_FORMAT_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.GSVAULT_TIME_FORMAT_ERROR)
 
         # validation for incorrect time span
         if start_time and end_time:
             now = datetime.datetime.now()
             if start >= end or start > now:
-                return action_result.set_status(phantom.APP_ERROR, GSVAULT_TIME_RANGE_ERROR)
+                return action_result.set_status(phantom.APP_ERROR, consts.GSVAULT_TIME_RANGE_ERROR)
 
         return phantom.APP_SUCCESS
 
     def _handle_delete_hold(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
         matter_id = param["matter_id"]
         hold_id = param["hold_id"]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         ret_val, result = self._delete_single_hold(action_result, client, matter_id, hold_id)
@@ -727,7 +753,9 @@ class GoogleVaultConnector(BaseConnector):
 
     def _delete_single_hold(self, action_result, client, matter_id, hold_id):
         method = client.matters().holds().delete(matterId=matter_id, holdId=hold_id)
-        ret_val, response = self.make_request(action_result, ERROR_WHILE_DELETING_HOLD, method)
+        ret_val, response = self.make_request(
+            action_result, consts.ERROR_WHILE_DELETING_HOLD, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -737,12 +765,12 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_add_held_account(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         account_id = param["account_id"]
@@ -757,7 +785,9 @@ class GoogleVaultConnector(BaseConnector):
             .accounts()
             .create(matterId=matter_id, holdId=hold_id, body=held_account)
         )  # pylint: disable=no-member
-        ret_val, result = self.make_request(action_result, ERROR_WHILE_ADDING_HELD_ACCOUNT, method)
+        ret_val, result = self.make_request(
+            action_result, consts.ERROR_WHILE_ADDING_HELD_ACCOUNT, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -765,13 +795,13 @@ class GoogleVaultConnector(BaseConnector):
         action_result.add_data(result)
         action_result.update_summary({"matter_id": matter_id})
 
-        message = SUCCESS_ADDED_HELD_ACCOUNT.format(hold_id=hold_id, matter_id=matter_id)
+        message = consts.SUCCESS_ADDED_HELD_ACCOUNT.format(hold_id=hold_id, matter_id=matter_id)
         return action_result.set_status(phantom.APP_SUCCESS, message)
 
     def _handle_remove_held_account(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
         account_id = param["account_id"]
         matter_id = param["matter_id"]
         hold_id = param["hold_id"]
@@ -779,7 +809,7 @@ class GoogleVaultConnector(BaseConnector):
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         method = (
@@ -789,7 +819,7 @@ class GoogleVaultConnector(BaseConnector):
             .delete(matterId=matter_id, holdId=hold_id, accountId=account_id)
         )  # pylint: disable=no-member
         ret_val, result = self.make_request(
-            action_result, ERROR_WHILE_REMOVING_HELD_ACCOUNT, method
+            action_result, consts.ERROR_WHILE_REMOVING_HELD_ACCOUNT, method
         )
 
         if phantom.is_fail(ret_val):
@@ -798,24 +828,24 @@ class GoogleVaultConnector(BaseConnector):
         action_result.add_data(result)
         action_result.update_summary({"hold_id": hold_id, "matter_id": matter_id})
 
-        message = SUCCESS_REMOVED_HELD_ACCOUNT.format(hold_id=hold_id, matter_id=matter_id)
+        message = consts.SUCCESS_REMOVED_HELD_ACCOUNT.format(hold_id=hold_id, matter_id=matter_id)
         return action_result.set_status(phantom.APP_SUCCESS, message)
 
     def _handle_list_holds(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE_READONLY]
+        scopes = [consts.GOOGLE_SCOPE_READONLY]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         matter_id = param["matter_id"]
 
         limit = self._validate_integer(
-            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+            action_result, param.get("limit", consts.DEFAULT_LIMIT), "limit", allow_zero=False
         )
 
         if limit is None:
@@ -823,7 +853,7 @@ class GoogleVaultConnector(BaseConnector):
 
         ret_val, holds = self.make_request(
             action_result,
-            ERROR_WHILE_LISTING_HOLDS,
+            consts.ERROR_WHILE_LISTING_HOLDS,
             client=client,
             limit=limit,
             matter_id=matter_id,
@@ -849,18 +879,18 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_list_exports(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE_READONLY]
+        scopes = [consts.GOOGLE_SCOPE_READONLY]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         matter_id = param["matter_id"]
 
         limit = self._validate_integer(
-            action_result, param.get("limit", DEFAULT_LIMIT), "limit", allow_zero=False
+            action_result, param.get("limit", consts.DEFAULT_LIMIT), "limit", allow_zero=False
         )
 
         if limit is None:
@@ -868,7 +898,7 @@ class GoogleVaultConnector(BaseConnector):
 
         ret_val, exports = self.make_request(
             action_result,
-            ERROR_WHILE_LISTING_EXPORTS,
+            consts.ERROR_WHILE_LISTING_EXPORTS,
             client=client,
             limit=limit,
             matter_id=matter_id,
@@ -1002,26 +1032,26 @@ class GoogleVaultConnector(BaseConnector):
         if corpus == "MAIL":
             if search_method not in ["ORG_UNIT", "ACCOUNT"]:
                 return action_result.set_status(
-                    phantom.APP_ERROR, GSVAULT_CORPUS_MAIL_DRIVE_EXPORT_ERROR
+                    phantom.APP_ERROR, consts.GSVAULT_CORPUS_MAIL_DRIVE_EXPORT_ERROR
                 )
 
         if search_method == "ORG_UNIT" and not org_unit_id:
-            return action_result.set_status(phantom.APP_ERROR, INVALID_ORI_UNI_ID)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_ORI_UNI_ID)
 
         if search_method == "ACCOUNT" and not emails_to_search:
-            return action_result.set_status(phantom.APP_ERROR, INVALID_USER_EMAILS)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_USER_EMAILS)
 
         if search_method == "TEAM_DRIVE" and not shared_drive_ids:
-            return action_result.set_status(phantom.APP_ERROR, INVALID_USER_ID)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_USER_ID)
 
         if corpus == "GROUPS" and search_method != "ACCOUNT":
-            return action_result.set_status(phantom.APP_ERROR, INVALID_ACCOUNT_SELECT)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_ACCOUNT_SELECT)
 
         if corpus == "DRIVE" and data_scope == "UNPROCESSED_DATA":
-            return action_result.set_status(phantom.APP_ERROR, INVALID_UNPROCESSED_DATA)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_UNPROCESSED_DATA)
 
         if corpus == "DRIVE" and data_scope == "HELD_DATA" and search_method == "TEAM_DRIVE":
-            return action_result.set_status(phantom.APP_ERROR, INVALID_HELD_DATA)
+            return action_result.set_status(phantom.APP_ERROR, consts.INVALID_HELD_DATA)
 
         return phantom.APP_SUCCESS
 
@@ -1066,12 +1096,12 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_create_export(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE]
+        scopes = [consts.GOOGLE_SCOPE]
 
         ret_val, client = self._create_client(action_result, scopes)
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         name = param["name"]
@@ -1090,11 +1120,11 @@ class GoogleVaultConnector(BaseConnector):
         shared_drive_ids = param.get("shared_drive_ids")
         export_format = param.get("export_format")
 
-        exclude_drafts = param.get("exclude_drafts", DEFAULT_BOOL_STATE)
-        include_access_info = param.get("include_access_info", DEFAULT_BOOL_STATE)
-        include_shared_drives = param.get("include_shared_drives", DEFAULT_BOOL_STATE)
+        exclude_drafts = param.get("exclude_drafts", consts.DEFAULT_BOOL_STATE)
+        include_access_info = param.get("include_access_info", consts.DEFAULT_BOOL_STATE)
+        include_shared_drives = param.get("include_shared_drives", consts.DEFAULT_BOOL_STATE)
         show_confidential_mode_content = param.get(
-            "show_confidential_mode_content", DEFAULT_BOOL_STATE
+            "show_confidential_mode_content", consts.DEFAULT_BOOL_STATE
         )
         matter_id = param["matter_id"]
 
@@ -1119,7 +1149,7 @@ class GoogleVaultConnector(BaseConnector):
                 emails = list(filter(None, emails))
 
                 if not emails:
-                    return action_result.set_status(phantom.APP_ERROR, INVALID_USER_EMAILS)
+                    return action_result.set_status(phantom.APP_ERROR, consts.INVALID_USER_EMAILS)
 
         elif search_method == "TEAM_DRIVE":
             if shared_drive_ids:
@@ -1127,7 +1157,7 @@ class GoogleVaultConnector(BaseConnector):
                 ids = list(filter(None, ids))
 
                 if not ids:
-                    return action_result.set_status(phantom.APP_ERROR, INVALID_USER_ID)
+                    return action_result.set_status(phantom.APP_ERROR, consts.INVALID_USER_ID)
 
         ret_val = self._validate_time_range(action_result, start_time=start_time, end_time=end_time)
 
@@ -1200,7 +1230,9 @@ class GoogleVaultConnector(BaseConnector):
             wanted_export.update({"exportOptions": export_options})
 
         method = client.matters().exports().create(matterId=matter_id, body=wanted_export)  # pylint: disable=no-member
-        ret_val, export = self.make_request(action_result, ERROR_WHILE_CREATING_EXPORT, method)
+        ret_val, export = self.make_request(
+            action_result, consts.ERROR_WHILE_CREATING_EXPORT, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1213,18 +1245,20 @@ class GoogleVaultConnector(BaseConnector):
     def _handle_get_export(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scopes = [GOOGLE_SCOPE_READONLY]
+        scopes = [consts.GOOGLE_SCOPE_READONLY]
 
         ret_val, client = self._create_client(action_result, scopes)
         matter_id = param["matter_id"]
         export_id = param["export_id"]
 
         if phantom.is_fail(ret_val):
-            self.debug_print(FAILED_CREATE_GVAULT)
+            self.debug_print(consts.FAILED_CREATE_GVAULT)
             return ret_val
 
         method = client.matters().exports().get(matterId=matter_id, exportId=export_id)  # pylint: disable=no-member
-        ret_val, result = self.make_request(action_result, ERROR_WHILE_FETCHING_EXPORT, method)
+        ret_val, result = self.make_request(
+            action_result, consts.ERROR_WHILE_FETCHING_EXPORT, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1326,7 +1360,7 @@ if __name__ == "__main__":
         login_url = BaseConnector._get_phantom_base_url() + "login"
         try:
             print("Accessing the Login page")
-            r = requests.get(login_url, verify=True, timeout=DEFAULT_TIMEOUT)
+            r = requests.get(login_url, verify=True, timeout=consts.DEFAULT_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -1340,7 +1374,7 @@ if __name__ == "__main__":
 
             print("Logging into Platform to get the session id")
             r2 = requests.post(
-                login_url, verify=True, data=data, headers=headers, timeout=DEFAULT_TIMEOUT
+                login_url, verify=True, data=data, headers=headers, timeout=consts.DEFAULT_TIMEOUT
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
