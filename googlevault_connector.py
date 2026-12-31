@@ -169,7 +169,7 @@ class GoogleVaultConnector(BaseConnector):
         self.save_progress(consts.MAKING_TEST_CALL_GOOGLE_VAULT)
 
         method = client.matters().list(pageSize=10)  # pylint: disable=no-member
-        ret_val, matters = self.make_request(
+        ret_val, _matters = self.make_request(
             action_result, consts.ERROR_WHILE_LISTING_MATTERS, method
         )
 
