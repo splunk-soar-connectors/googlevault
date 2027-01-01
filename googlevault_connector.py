@@ -1,4 +1,4 @@
-# File: googlevault_connector.py
+# This source file is googlevault_connector.py.
 #
 # Copyright (c) 2019-2026 Splunk Inc.
 #
